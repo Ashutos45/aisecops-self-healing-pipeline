@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: remediation-controller
+  labels:
+    app: remediation-controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: remediation-controller
+  template:
+    metadata:
+      labels:
+        app: remediation-controller
+    spec:
+      serviceAccountName: remediation-controller
+      containers:
+      - name: controller
+        image: aisecops-pipeline:latest
+        imagePullPolicy: Never
+        command: ["python", "-m", "app.remediation.controller"]
+        envFrom:
+        - configMapRef:
+            name: app-config

@@ -1,0 +1,21 @@
+import logging
+from pythonjsonlogger import jsonlogger
+
+def setup_logging():
+    logger = logging.getLogger()
+    logger.setLevel(logging.INFO)
+    
+    # Remove existing handlers
+    while logger.handlers:
+        logger.handlers.pop()
+
+    logHandler = logging.StreamHandler()
+    formatter = jsonlogger.JsonFormatter(
+        '%(asctime)s %(levelname)s %(name)s %(message)s'
+    )
+    logHandler.setFormatter(formatter)
+    logger.addHandler(logHandler)
+    
+    return logger
+
+logger = setup_logging()

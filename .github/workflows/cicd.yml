@@ -1,0 +1,67 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v4
+      with:
+        python-version: "3.12"
+        
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install flake8 black bandit
+        
+    - name: Lint with flake8
+      run: |
+        flake8 app --count --select=E9,F63,F7,F82 --show-source --statistics
+        
+    - name: Check formatting with black
+      run: |
+        black --check app
+        
+    - name: Security scan with Bandit
+      run: |
+        bandit -r app
+        
+    - name: Test with pytest
+      run: |
+        pytest app/tests/ --cov=app --cov-fail-under=80
+        
+    - name: Build Docker image
+      run: |
+        docker build -t aisecops-pipeline:latest .
+        
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        image-ref: 'aisecops-pipeline:latest'
+        format: 'table'
+        exit-code: '1'
+        ignore-unfixed: true
+        vuln-type: 'os,library'
+        severity: 'CRITICAL,HIGH'
+        
+    - name: Start Minikube
+      uses: medyagh/setup-minikube@latest
+      
+    - name: Load image to Minikube
+      run: |
+        minikube image load aisecops-pipeline:latest
+        
+    - name: Deploy to Minikube
+      run: |
+        kubectl apply -f k8s/
+        kubectl rollout status deployment/inference-service
